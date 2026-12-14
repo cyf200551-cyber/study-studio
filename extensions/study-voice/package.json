@@ -1,0 +1,12 @@
+{
+  "name": "@study-studio/optional-voice",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional microphone/TTS/interview integration for Study Studio. Never auto-installed.",
+  "exports": {
+    ".": "./index.mjs",
+    "./audio-posix": "./audio-posix.mjs",
+    "./audio-wav": "./audio-wav.mjs"
+  }
+}

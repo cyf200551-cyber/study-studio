@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "study-studio": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/server/index.mjs"
+      ]
+    }
+  }
+}

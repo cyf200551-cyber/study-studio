@@ -1,0 +1,13 @@
+node_modules/
+data/
+*.log
+*.bak
+*.bak.*
+_backup_*/
+.env
+.env.*
+!.env.example
+study-state.json
+.study-*/
+.DS_Store
+Thumbs.db

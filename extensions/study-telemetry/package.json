@@ -1,0 +1,10 @@
+{
+  "name": "@study-studio/optional-telemetry",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional local Orca/quota telemetry integration for Study Studio. Never auto-installed.",
+  "exports": {
+    ".": "./index.mjs"
+  }
+}

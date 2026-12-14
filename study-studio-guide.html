@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Studio 交互说明书</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102128;color:#edf7f2;font:16px/1.65 "Microsoft YaHei",system-ui}
+main{padding:clamp(16px,4vw,42px)}
+header{border-bottom:1px solid #466169;padding-bottom:18px}
+header b,output{color:#a2edce}
+h1{font-size:clamp(30px,6vw,54px);line-height:1.14;margin:6px 0}
+h2{margin-top:0}
+p,small{color:#bad0d5}
+p{max-width:72ch}
+a{color:#a2edce}
+a:hover{color:#d7fff0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
+button,select,input,textarea{background:#233e47;color:#f0faf6;border:1px solid #57747d;border-radius:7px;font:inherit;padding:8px 12px}
+button{cursor:pointer}
+button:hover{background:#365862}
+button[aria-pressed=true]{background:#a2edce;color:#132d26}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a2edce;outline-offset:3px}
+.demo{min-height:185px;background:#1a3139;border-left:3px solid #88d8b9;border-radius:0 8px 8px 0;padding:16px}
+output{display:block;margin-top:12px;white-space:pre-wrap}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#102128;padding:12px;border-radius:7px}
+textarea{width:100%;min-height:76px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td,th{border-bottom:1px solid #35525b;padding:7px;text-align:left;vertical-align:top}
+th{color:#a2edce}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wolf{border:1px solid #35525b;border-radius:8px;padding:10px;background:#162b33}
+.wolf b{color:#a2edce}
+.tag{display:inline-block;border:1px solid #57747d;border-radius:99px;padding:0 7px;font-size:11px;color:#bad0d5}
+footer{margin-top:20px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <b>Study Studio · 开源学习工作台</b>
+  <h1>交互说明书</h1>
+  <p>接入常用 AI，做一道题，翻一张复习卡，再试一次四狼会诊、文字面试和按键说话。真实模型调用由服务端按显式路由执行，页面只传路由别名；本页演示不拨号、不调用外部模型、不写入学习数据。</p>
+  <p><a href="docs/install-clients.md">客户端安装说明</a> · <a href="docs/audio-platforms.md">macOS / Linux 音频后端</a> · <a href="README.md">README</a></p>
+</header>
+<nav aria-label="章节"></nav>
+<section id="content"></section>
+<footer><small>演示不会接通模型、启用麦克风、真实拨号或发布内容。安装命令需手动执行。</small></footer>
+</main>
+<script>
+const nav = document.querySelector('nav');
+const content = document.querySelector('#content');
+const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const buttons = (labels) => labels.map((label) => '<button type="button">' + esc(label) + '</button>').join(' ');
+const actions = (messages) => {
+  content.querySelectorAll('.demo button').forEach((btn, index) => {
+    btn.onclick = () => { content.querySelector('output').textContent = messages[index] || ''; };
+  });
+};
+
+const pages = [
+  ['安装接入',
+    '在仓库根目录运行。需要 Node.js 20 或更高版本，仓库使用 pnpm 10.32.1。写入配置后重新连接宿主的 MCP 服务。DSH headless 不是 JSON 配置，选择 dsh 后按页面输出使用独立的 --patch YAML 覆盖层。',
+    '<label>选择目标 <select id="pick"><option value="auto">自动识别并确认</option><option value="print">预览配置</option><option value="claude">Claude Code</option><option value="codex">Codex</option><option value="cursor">Cursor</option><option value="windsurf">Windsurf</option><option value="vscode">VS Code</option><option value="agents">通用 Agents</option><option value="dsh">DSH headless（Windows）</option><option value="web">独立 Web</option></select></label><pre id="command"></pre>',
+    () => {
+      const pick = document.querySelector('#pick');
+      const draw = () => {
+        const prefix = 'pnpm install --frozen-lockfile\npnpm run build:ui\n';
+        let tail = 'node scripts/install-universal.mjs --target=' + pick.value;
+        if (pick.value === 'web') tail = 'node server/index.mjs --web-only\n# 打开 http://127.0.0.1:18923';
+        if (pick.value === 'dsh') {
+          tail = 'node scripts/install-universal.mjs --target=dsh --dry-run\n' +
+            'node scripts/install-universal.mjs --target=dsh\n' +
+            '# 只生成 ~/.dsh/study-studio.mcp.yml，不改 profile 和凭据\n' +
+            '# 然后执行安装器打印的 dsh headless --patch 命令';
+        }
+        document.querySelector('#command').textContent = prefix + tail;
+      };
+      pick.onchange = draw;
+      draw();
+    }],
+
+  ['DSH headless（Windows）',
+    'DSH headless 的接入方式与 JSON 客户端不同。2026-12-11 在 Windows 实测：只写 .mcp.json 不够，必须用 dsh headless --patch 传入 YAML 覆盖层，且 YAML 顶层必须是 - insert:。安装器只生成独立的 ~/.dsh/study-studio.mcp.yml，不修改现有 profile、package.json 或 .credentials.yaml。',
+    '<pre>- insert:\n    - id: mcp-study-studio\n      name: \'@deepseek-ai/dsh-mcp-client\'\n      config:\n        serverName: study\n        transport: stdio\n        command: \'C:\\Program Files\\nodejs\\node.exe\'\n        args:\n          - \'D:\\my repo\\study-studio\\server\\index.mjs\'</pre>' +
+      '<p>先预览，再生成：<br><code>node scripts/install-universal.mjs --target=dsh --dry-run</code><br><code>node scripts/install-universal.mjs --target=dsh</code></p>' +
+      '<p>安装器会打印一条精确命令，形如：</p>' +
+      '<pre>dsh headless --patch "C:\\Users\\你的用户名\\.dsh\\study-studio.mcp.yml" "调用 study_get_snapshot，读出当前课程标题并原样告诉我。"</pre>' +
+      '<p><span class="tag">实际范围：Windows headless</span> <span class="tag">其他 DSH profile 未验证</span> <span class="tag">其他系统未验证</span></p>',
+    () => {
+      content.querySelector('output').textContent = '实测记录：DSH V4.1 Flash 通过该覆盖层调用 study_get_snapshot，并读出了随机课程标题。本页只展示命令，不执行安装、不读取凭据。';
+    }],
+
+  ['打开工作台',
+    '接入后的入口取决于宿主客户端能力。宿主对话沿用宿主模型，浏览器可以独立查看和操作学习面板。',
+    buttons(['宿主侧边栏', '宿主对话', '独立 Web']),
+    () => actions([
+      '在支持 MCP Apps 的宿主中打开工作台。',
+      '在已接入 MCP 的对话中说：请用 Study Studio 带我学一课，先问一道题。',
+      '启动本地 Web 服务后打开 http://127.0.0.1:18923。',
+    ])],
+
+  ['学一节课',
+    '四段式教学依次先测、举例、做变体、记卡点。在工作台空课程列表或导入页点击「载入示例课程」即可开始。下面可以先试练第一课。',
+    '<div id="lesson"></div>',
+    lesson],
+
+  ['到期复习',
+    '达到掌握度门槛后会进入复习队列。工作台按受 FSRS-5 启发的规则安排下次复习。',
+    '<b>回忆卡｜一个反例能推翻哪类说法？</b><p>' + buttons(['翻开答案']) + '</p><div id="ratings" hidden>' + buttons(['忘记', '困难', '良好', '轻松']) + '</div>',
+    () => {
+      const result = document.querySelector('output');
+      const all = content.querySelectorAll('.demo button');
+      all[0].onclick = () => {
+        result.textContent = '反例可以推翻「所有」「一定」这样的全称说法。';
+        document.querySelector('#ratings').hidden = false;
+      };
+      ['约 10 小时', '约 1 天', '约 3 天', '约 7 天'].forEach((time, index) => {
+        all[index + 1].onclick = () => { result.textContent = '首次复习间隔示意：' + time + '。实际间隔还取决于复习历史。'; };
+      });
+    }],
+
+  ['显式模型路由',
+    '顶栏「🛣️ 路由」是显式选择：prepareTurn、学习问答、文字面试和真实会诊都会带上它。只有配置了凭据的 API 路由可选；未配置的路由禁用，不会静默改走别的模型。学习问答和文字面试在非 host 路由下会由服务端真实拨号，页面只传路由别名，绝不传 URL 或 Key。下面的演示只改变选择，不会发起网络请求。',
+    '<label>模拟顶栏路由 <select id="route"><option value="host">🏠 宿主模型（始终可用）</option><option value="dsh">🐋 DeepSeek / DSH</option><option value="qwen">🧠 Qwen 千问</option><option value="glm">💎 GLM 智谱</option><option value="kimi">🌙 Kimi</option></select></label>' +
+      buttons(['模拟选择']),
+    () => {
+      const route = document.querySelector('#route');
+      content.querySelector('.demo button').onclick = () => {
+        content.querySelector('output').textContent = route.value === 'host'
+          ? '当前路由：🏠 宿主模型。回合由当前 AI 宿主直接完成，服务端不发起请求；可生成带 turnId 的可复制任务，并在浏览器人工回填。'
+          : '当前路由：' + route.options[route.selectedIndex].text + '。若对应环境变量未设置，prepareTurn 和真实调用会拒绝并说明缺哪个 Key，而不是回退到宿主。运行返回 runId，可轮询、取消；同键重试不会重复花费，超时会终止。';
+      };
+    }],
+
+  ['四狼教子',
+    '四狼会诊有两条路：①「真实会诊」显式选两个不同的已配置模型做独立评审、再选一个汇总者，固定 2 评审 + 1 汇总，逐模型展示评语或失败；失败不重试、不换路由。②「召集四狼」把同一份作答拆成四个手动回合包（断因狼/反例狼/落地狼/验收狼），可复制给宿主或不同模型后回填。演示只展示回合包和示例合议，不调用模型。',
+    '<input id="q" style="width:100%;margin-bottom:6px" value="为什么缓存能提速？">' +
+      '<textarea id="a">因为缓存比数据库快，所以一定更快。</textarea>' +
+      '<div class="grid" id="wolves"></div>' +
+      '<p>' + buttons(['召集四狼（模拟）', '模拟四狼交卷', '清空']) + '</p>',
+    () => {
+      const q = document.querySelector('#q');
+      const a = document.querySelector('#a');
+      const wolves = document.querySelector('#wolves');
+      const out = content.querySelector('output');
+      const roles = [
+        ['🐺 断因狼', '因果链与前提', '相关不等于因果；检查「缓存快」是否足以推出「一定更快」。'],
+        ['🐺 反例狼', '反例与边界', '缓存击穿或冷启动时，缓存反而可能更慢。'],
+        ['🐺 落地狼', '步骤与成本', '先测命中率、回源耗时和冷启动成本，再决定是否加缓存。'],
+        ['🐺 验收狼', '验收与下一题', '给一个可测指标：命中率提升后 P95 是否下降；下一题：缓存一致性怎么保证？'],
+      ];
+      const draw = () => {
+        wolves.innerHTML = roles.map(([name, focus, text]) =>
+          '<div class="wolf"><b>' + name + '</b> <span class="tag">' + focus + '</span><pre>' + esc(text) + '</pre></div>'
+        ).join('');
+      };
+      draw();
+      const [prepare, submit, clear] = content.querySelectorAll('.demo button');
+      prepare.onclick = () => {
+        draw();
+        out.textContent = '已准备 4 个持久回合包（模拟）\n问题：' + q.value + '\n作答：' + a.value +
+          '\n\n每个回合都有独立 turnId 与路由；重复准备同一幂等键会返回同一回合。';
+      };
+      submit.onclick = () => {
+        out.textContent = '四狼交齐，本地合议（模拟）\n均分：7.5 / 10\n结论：基本过关，补一处最弱因果再复测。\n共识：结论先行、愿意给指标。\n待补：缓存一致性、冷启动成本。\n下一步：补一个缓存击穿反例。';
+      };
+      clear.onclick = () => {
+        q.value = '为什么缓存能提速？';
+        a.value = '因为缓存比数据库快，所以一定更快。';
+        draw();
+        out.textContent = '已清空演示。';
+      };
+    }],
+
+  ['综合面试',
+    '综合面试有三条练习线：可选的全双工电话面试、文字作答、以及按键说话 + 本地播报。电话面试未配置时只读，不会真实拨号；取消按当前 sessionId 生效，迟到事件不会污染新通话。文字作答在选中非 host 路由时会真实调用服务端模型，可取消；宿主模式会生成带 turnId 的可复制任务，普通浏览器可人工回填。按键说话使用浏览器听写，播报只走本机扬声器。下面的演示不申请麦克风、不调用模型。',
+    '<textarea id="answer">缓存命中率高时，请求不必回源数据库，所以延迟下降。但冷启动和一致性要单独验证。</textarea>' +
+      '<p>' + buttons(['模拟按住说话', '停止', '本地播报', '取消播报']) + '</p>' +
+      '<p><span class="tag">电话面试：未配置时只读</span> <span class="tag">文字面试：真实调用所选路由</span> <span class="tag">本地播报：speechSynthesis</span></p>',
+    () => {
+      const answer = document.querySelector('#answer');
+      const out = content.querySelector('output');
+      const [hold, stop, speak, cancel] = content.querySelectorAll('.demo button');
+      hold.onclick = () => { out.textContent = '🔴 正在听你说话（模拟，不申请麦克风）…'; };
+      stop.onclick = () => { out.textContent = '已停止听写。转写会进入文本框，可编辑后发给导师。'; };
+      speak.onclick = () => {
+        if (typeof speechSynthesis === 'undefined') {
+          out.textContent = '当前浏览器不支持本地播报，请直接阅读文字。';
+          return;
+        }
+        speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(answer.value.slice(0, 300));
+        utterance.lang = 'zh-CN';
+        utterance.onend = () => { out.textContent = '本地播报结束。'; };
+        speechSynthesis.speak(utterance);
+        out.textContent = '🔊 正在用本机扬声器播报（不上传、不产生 API 费用）…';
+      };
+      cancel.onclick = () => {
+        if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+        out.textContent = '已取消本地播报。';
+      };
+    }],
+
+  ['幂等交接',
+    'prepareTurn 在调用模型前落盘回合包；submitTurn 只接受一次有效提交。相同幂等键重复准备返回同一回合，相同结果重复提交返回 deduplicated=true，内容不同则拒绝覆盖。回合带 revision：可选 expectedRevision 与当前版本不一致时返回 TURN_REVISION_CONFLICT，防止并发覆盖。下列演示为本地模拟，不写学习数据。',
+    '<pre id="turnId">turn: (尚未准备)</pre><p>' + buttons(['准备回合', '再准备一次（同键）', '提交结果', '再提交一次（同结果）', '提交不同结果']) + '</p>',
+    () => {
+      const out = content.querySelector('output');
+      const idBox = document.querySelector('#turnId');
+      const [prepare, prepareAgain, submit, submitAgain, submitDiff] = content.querySelectorAll('.demo button');
+      let prepared = false;
+      let submitted = false;
+      prepare.onclick = () => {
+        prepared = true;
+        idBox.textContent = 'turn: turn-demo-7f3a9c';
+        out.textContent = '已准备回合 turn-demo-7f3a9c（路由：宿主模型），写入磁盘账本。';
+      };
+      prepareAgain.onclick = () => {
+        if (!prepared) return out.textContent = '请先准备一个回合。';
+        out.textContent = 'deduplicated: true\n返回同一回合 turn-demo-7f3a9c，没有新建。';
+      };
+      submit.onclick = () => {
+        if (!prepared) return out.textContent = '请先准备一个回合。';
+        submitted = true;
+        out.textContent = '已提交：score=8，verdict=基本清楚。回合状态 prepared → submitted。';
+      };
+      submitAgain.onclick = () => {
+        if (!submitted) return out.textContent = '请先提交一次结果。';
+        out.textContent = 'deduplicated: true\n结果、提交时间戳均未改变，没有重复写入。';
+      };
+      submitDiff.onclick = () => {
+        if (!submitted) return out.textContent = '请先提交一次结果。';
+        out.textContent = '拒绝覆盖：该回合已提交，且本次内容与首次提交不同。如需重做请准备新回合。';
+      };
+    }],
+
+  ['能力门禁',
+    '需要外部凭据、显式工作区或共享模块的可选能力默认关闭，服务端返回 reason，UI 隐藏入口或显示只读说明。核心学习、显式路由、真实模型入口和回合交接不需要任何 Key；四狼会诊默认开启。独立 Web 阶段保持「文件总线派单」和「共享中心」为 MCP-only：即使环境变量开启，本地 HTTP 桥也不会暴露。',
+    '<table><thead><tr><th>能力</th><th>开启方式</th><th>默认</th></tr></thead><tbody>' +
+      '<tr><td>核心回合 / 路由 / 真实模型入口</td><td>无需配置</td><td>开</td></tr>' +
+      '<tr><td>四狼会诊</td><td>STUDY_ENABLE_COUNCIL=0 可关闭</td><td>开</td></tr>' +
+      '<tr><td>本机音频（录音/播放）</td><td>macOS 需 SoX；Linux 需 alsa-utils 或 SoX；STUDY_AUDIO_BACKEND=auto/sox/alsa/off</td><td>有依赖时自动</td></tr>' +
+      '<tr><td>本机遥测</td><td>STUDY_ENABLE_TELEMETRY=1</td><td>关</td></tr>' +
+      '<tr><td>DSH 导入</td><td>STUDY_ENABLE_DSH_IMPORT=1 或 STUDY_DSH_STATE</td><td>关</td></tr>' +
+      '<tr><td>文件总线派单（MCP-only）</td><td>STUDY_ENABLE_DISPATCH=1 + STUDY_WORKSPACE</td><td>关</td></tr>' +
+      '<tr><td>共享中心（MCP-only）</td><td>STUDY_ENABLE_HUB=1 + STUDY_SHARED_HUB_URL（本地模块 file:// URL 或绝对路径）</td><td>关</td></tr>' +
+      '<tr><td>服务端语音 / 电话面试</td><td>DASHSCOPE_API_KEY，STUDY_ENABLE_VOICE/INTERVIEW=0 可关</td><td>无 Key 时关</td></tr>' +
+      '</tbody></table>',
+    () => { content.querySelector('output').textContent = '门禁在服务端强制执行；UI 的隐藏只是同步展示，不是唯一防线。'; }],
+];
+
+function lesson() {
+  let index = 0;
+  const steps = [
+    ['先测', '哪一句能反驳「所有鸟都会飞」？', ['企鹅是鸟，但不会飞', '有些鸟飞得很快'], 0],
+    ['举最小例子', '企鹅符合「是鸟」，却不符合「会飞」。', ['试一道变体'], 0],
+    ['变体验证', '哪一句能反驳「所有偶数都大于零」？', ['2 是偶数', '0 是偶数，但不大于零'], 1],
+    ['记录卡点', '先检查例子是否满足前提，再看能否推翻结论。已走完演示课。', ['再练一次'], 0],
+  ];
+  const panel = document.querySelector('#lesson');
+  const out = content.querySelector('output');
+  function render() {
+    const [title, prompt, choices, correct] = steps[index];
+    panel.innerHTML = '<b>' + title + '</b><p>' + prompt + '</p>' + buttons(choices);
+    panel.querySelectorAll('button').forEach((btn, n) => {
+      btn.onclick = () => {
+        if (n !== correct) {
+          out.textContent = '再想想这个例子有没有推翻题目里的结论。';
+          return;
+        }
+        index = (index + 1) % steps.length;
+        out.textContent = index === 1 ? '答对了。接着看原因。' : index === 3 ? '变体通过，来记录卡点。' : '';
+        render();
+      };
+    });
+  }
+  render();
+}
+
+function open(index) {
+  Array.from(nav.children).forEach((btn, n) => btn.setAttribute('aria-pressed', String(n === index)));
+  const [title, description, demo, init] = pages[index];
+  content.innerHTML = '<h2>' + esc(title) + '</h2><p>' + esc(description) + '</p><div class="demo">' + demo + '<output aria-live="polite"></output></div>';
+  init();
+}
+
+pages.forEach(([title], index) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = title;
+  btn.onclick = () => open(index);
+  nav.append(btn);
+});
+open(0);
+</script>
+</body>
+</html>

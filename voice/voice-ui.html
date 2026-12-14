@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>🎧 费曼口述考官 · Study Studio</title>
+<style>
+  :root {
+    --bg-0: #0c1017;
+    --bg-1: #141a24;
+    --bg-2: #1c2433;
+    --bd: #283448;
+    --tx-0: #e8eef6;
+    --tx-1: #8b9bb4;
+    --tx-2: #5d6e87;
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.15);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.16);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg-0);
+    color: var(--tx-0);
+    font-family: "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow: hidden;
+  }
+  .app {
+    height: 100vh;
+    width: 100%;
+    max-width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .head {
+    padding: 10px 12px;
+    background: var(--bg-1);
+    border-bottom: 1px solid var(--bd);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    flex-shrink: 0;
+  }
+  .dot.rec { background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .dot.speak { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+  .lesson-name {
+    font-weight: 700;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: var(--green-soft);
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .pill.amber { background: var(--amber-soft); color: var(--amber); }
+  .pill.muted { background: var(--bg-2); color: var(--tx-1); font-weight: 500; }
+
+  .head-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--tx-1);
+  }
+  .controls-bar {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 0.95fr;
+    gap: 5px;
+    padding: 6px 10px;
+    background: #101622;
+    border-bottom: 1px solid var(--bd);
+    flex-shrink: 0;
+  }
+  select, .btn-xs {
+    background: var(--bg-2);
+    color: var(--tx-0);
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    padding: 4px 5px;
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .btn-xs:hover { border-color: var(--blue); }
+  .btn-xs.active { background: var(--blue-soft); border-color: var(--blue); color: #93c5fd; font-weight: 700; }
+
+  /* Stream Area */
+  .stream {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .stream::-webkit-scrollbar { width: 5px; }
+  .stream::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 99px; }
+
+  .welcome {
+    background: var(--bg-1);
+    border: 1px dashed var(--bd);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--tx-1);
+    font-size: 12px;
+  }
+  .welcome strong { color: var(--tx-0); }
+  .msg {
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--bd);
+    background: var(--bg-1);
+    font-size: 12.8px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg.user {
+    background: #172133;
+    border-color: #2c3f60;
+    align-self: flex-end;
+    max-width: 92%;
+  }
+  .msg.assistant {
+    background: var(--bg-1);
+    border-color: rgba(34, 197, 94, 0.35);
+    align-self: flex-start;
+    max-width: 96%;
+  }
+  .msg-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--tx-1);
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .status-banner {
+    font-size: 11.5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--blue-soft);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    color: #bfdbfe;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Bottom Voice Deck */
+  .deck {
+    padding: 10px 12px 12px;
+    background: var(--bg-1);
+    border-top: 1px solid var(--bd);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .wave-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .wave-track {
+    flex: 1;
+    height: 7px;
+    border-radius: 99px;
+    background: var(--bg-0);
+    border: 1px solid var(--bd);
+    overflow: hidden;
+  }
+  .wave-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--green), #38bdf8, var(--amber));
+    transition: width 0.06s linear;
+  }
+  .wave-time {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: var(--tx-1);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .mic-row {
+    display: flex;
+    gap: 7px;
+    align-items: stretch;
+  }
+  .mic-btn {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid rgba(34, 197, 94, 0.55);
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #06130a;
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 8px;
+    transition: transform 0.08s ease, filter 0.12s ease;
+  }
+  .mic-btn:active { transform: scale(0.99); }
+  .mic-btn.recording {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+    border-color: #f87171;
+    color: #fff;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+  }
+  .mic-btn.listening {
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    border-color: #60a5fa;
+    color: #fff;
+  }
+  .stop-btn {
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--bd);
+    background: var(--bg-2);
+    color: var(--tx-0);
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .stop-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  .text-row {
+    display: flex;
+    gap: 6px;
+  }
+  .text-input {
+    flex: 1;
+    background: var(--bg-0);
+    color: var(--tx-0);
+    border: 1px solid var(--bd);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  .text-input:focus { outline: none; border-color: var(--blue); }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .act-btn {
+    padding: 6px 6px;
+    border-radius: 7px;
+    border: 1px solid var(--bd);
+    background: var(--bg-2);
+    color: var(--tx-0);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .act-btn.ok:hover { border-color: var(--green); color: var(--green); }
+  .act-btn.warn:hover { border-color: var(--amber); color: var(--amber); }
+  .act-btn.pri:hover { border-color: var(--blue); color: #93c5fd; }
+
+  .toast {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: #111827;
+    border: 1px solid var(--green);
+    color: #e2e8f0;
+    padding: 6px 12px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 99;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <div class="head-top">
+      <div class="title-wrap">
+        <span id="statusDot" class="dot"></span>
+        <span id="lessonTitle" class="lesson-name">🎧 正在同步当前课时...</span>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center">
+        <span id="masteryPill" class="pill">掌握度 --</span>
+        <button id="syncCtxBtn" class="btn-xs" title="同步学习工作台当前聚焦课时">↻</button>
+      </div>
+    </div>
+    <div class="head-sub">
+      <span id="weakInfo">最弱概念：读取中...</span>
+      <span id="xpInfo">⚡ Lv.-</span>
+    </div>
+  </header>
+
+  <div class="controls-bar">
+    <select id="modeSel" title="考官风格">
+      <option value="feynman">🎯 费曼口述考官</option>
+      <option value="explain">🧩 大白话答疑</option>
+      <option value="drill">⚡ 快问快答</option>
+    </select>
+    <select id="talkModeSel" title="防抢话策略">
+      <option value="ptt">⌨️ 按住空格说(防抢话)</option>
+      <option value="vad">🎙️ 3.5秒静音自动交</option>
+    </select>
+    <select id="voiceSel" title="耳机播报音色">
+      <option value="Cherry">🔊 Cherry 女声</option>
+      <option value="Ethan">🔊 Ethan 男声</option>
+      <option value="off">🔇 仅文字静音</option>
+    </select>
+  </div>
+
+  <main id="stream" class="stream">
+    <div class="welcome">
+      <strong>🎧 戴上耳机，看着学习面板的题目直接讲你的原始思路：</strong><br />
+      • 默认<strong>按住空格键（或下方绿钮）说话，松手才交卷</strong>，中间卡壳思考 10 秒绝不被抢话。<br />
+      • 0.5 秒转出你的口述逐字稿，1 秒内屏幕吐出「对的点 / 漏掉的因果 / 追问」，耳机同步真人短评。
+    </div>
+  </main>
+
+  <footer class="deck">
+    <div class="wave-row">
+      <div class="wave-track"><div id="waveFill" class="wave-fill"></div></div>
+      <span id="waveTime" class="wave-time">就绪</span>
+    </div>
+    <div class="mic-row">
+      <button id="micBtn" class="mic-btn">🎙️ 按住空格 / 按住说话（松手交卷）</button>
+      <button id="cancelOrMuteBtn" class="stop-btn" title="取消录音或立刻打断耳机播报">⏹ 静音</button>
+    </div>
+    <div class="text-row">
+      <input id="textFallback" class="text-input" placeholder="偶尔想打字补充一句也可直接回车..." />
+      <button id="sendTextBtn" class="btn-xs">发送</button>
+    </div>
+    <div class="action-row">
+      <button id="markCorrectBtn" class="act-btn ok">✅ 记为答对 (+15 XP)</button>
+      <button id="markWrongBtn" class="act-btn warn">💡 记为卡壳 (重学)</button>
+      <button id="handoffBtn" class="act-btn pri">⚡ 转 Antigravity 深讲</button>
+      <button id="clearBtn" class="act-btn">🗑️ 清空</button>
+    </div>
+  </footer>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+let currentCtx = null;
+let history = []; // { role: 'user'|'assistant', content: string }
+let isRecording = false;
+let isBusy = false;
+let spaceHeld = false;
+let vadActive = false;
+let currentAbort = null;
+
+// Recording Web Audio state
+let micStream = null;
+let recCtx = null;
+let recSource = null;
+let recProc = null;
+let recChunks = [];
+let recSampleRate = 48000;
+let recStartTs = 0;
+let recTimer = null;
+let vadHasSpoken = false;
+let vadSilenceStart = 0;
+
+// 24kHz PCM Streaming Playback state
+let playCtx = null;
+let nextPlayTime = 0;
+let activeAudioNodes = [];
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function setDot(mode) {
+  const d = $('statusDot');
+  d.className = 'dot' + (mode ? ' ' + mode : '');
+}
+
+/* ---------------- Context Sync ---------------- */
+async function syncContext() {
+  try {
+    const r = await fetch('/api/context');
+    const ctx = await r.json();
+    currentCtx = ctx;
+    if (ctx.lesson) {
+      $('lessonTitle').textContent = '🎧 ' + ctx.lesson.title;
+      $('masteryPill').textContent = '掌握度 ' + (ctx.lesson.masteryPct == null ? '未测' : ctx.lesson.masteryPct + '%');
+      $('masteryPill').className = 'pill' + (ctx.lesson.masteryPct != null && ctx.lesson.masteryPct < 70 ? ' amber' : '');
+      $('weakInfo').textContent = ctx.lesson.weakestConcept
+        ? `最弱概念：${ctx.lesson.weakestConcept.title} (${ctx.lesson.weakestConcept.masteryPct}%)`
+        : `课程：${ctx.courseTitle}`;
+    } else {
+      $('lessonTitle').textContent = '🎧 自由口述模式';
+      $('weakInfo').textContent = '未锁定具体课时';
+    }
+    $('xpInfo').textContent = `⚡ Lv.${ctx.xp?.level || 1} · ${ctx.xp?.total || 0} XP`;
+  } catch (e) {
+    $('lessonTitle').textContent = '⚠️ 本地语音服务未响应';
+  }
+}
+
+/* ---------------- 24kHz PCM Streaming Audio Player ---------------- */
+function ensurePlayCtx() {
+  if (!playCtx) {
+    playCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+  }
+  if (playCtx.state === 'suspended') playCtx.resume();
+}
+
+function stopPlayback() {
+  for (const n of activeAudioNodes) {
+    try { n.stop(); } catch (_) {}
+  }
+  activeAudioNodes = [];
+  if (playCtx) nextPlayTime = playCtx.currentTime;
+  setDot(isRecording ? 'rec' : '');
+}
+
+function enqueuePcm24kBase64(b64) {
+  ensurePlayCtx();
+  const bin = atob(b64);
+  const len = bin.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  const view = new DataView(bytes.buffer);
+  const samples = Math.floor(len / 2);
+  if (samples <= 0) return;
+
+  const audioBuf = playCtx.createBuffer(1, samples, 24000);
+  const ch = audioBuf.getChannelData(0);
+  for (let i = 0; i < samples; i++) {
+    ch[i] = view.getInt16(i * 2, true) / 32768;
+  }
+
+  const src = playCtx.createBufferSource();
+  src.buffer = audioBuf;
+  src.connect(playCtx.destination);
+  const startAt = Math.max(playCtx.currentTime + 0.02, nextPlayTime);
+  src.start(startAt);
+  nextPlayTime = startAt + audioBuf.duration;
+  activeAudioNodes.push(src);
+  setDot('speak');
+  src.onended = () => {
+    activeAudioNodes = activeAudioNodes.filter((x) => x !== src);
+    if (activeAudioNodes.length === 0 && !isRecording) setDot('');
+  };
+}
+
+/* ---------------- 16kHz WAV Mic Recorder ---------------- */
+function downsampleTo16k(chunks, inRate) {
+  const totalLen = chunks.reduce((n, c) => n + c.length, 0);
+  const merged = new Float32Array(totalLen);
+  let off = 0;
+  for (const c of chunks) {
+    merged.set(c, off);
+    off += c.length;
+  }
+  const outRate = 16000;
+  if (inRate === outRate) return merged;
+  const ratio = inRate / outRate;
+  const outLen = Math.floor(merged.length / ratio);
+  const out = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(merged.length, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    for (let j = start; j < end; j++) sum += merged[j];
+    out[i] = sum / Math.max(1, end - start);
+  }
+  return out;
+}
+
+function encodeWavBase64(samples16k) {
+  const dataBytes = samples16k.length * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const v = new DataView(buf);
+  const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  v.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true);
+  v.setUint32(28, 32000, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  v.setUint32(40, dataBytes, true);
+  let pos = 44;
+  for (let i = 0; i < samples16k.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples16k[i]));
+    v.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    pos += 2;
+  }
+  const u8 = new Uint8Array(buf);
+  let bin = '';
+  const step = 0x8000;
+  for (let i = 0; i < u8.length; i += step) {
+    bin += String.fromCharCode.apply(null, u8.subarray(i, i + step));
+  }
+  return btoa(bin);
+}
+
+async function startRecording(autoVad = false) {
+  if (isRecording || isBusy) return;
+  stopPlayback();
+  ensurePlayCtx();
+  try {
+    if (!micStream) {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    }
+    recCtx = new (window.AudioContext || window.webkitAudioContext)();
+    recSampleRate = recCtx.sampleRate;
+    recSource = recCtx.createMediaStreamSource(micStream);
+    recProc = recCtx.createScriptProcessor(4096, 1, 1);
+    recChunks = [];
+    vadHasSpoken = false;
+    vadSilenceStart = 0;
+    vadActive = autoVad;
+
+    recProc.onaudioprocess = (e) => {
+      if (!isRecording) return;
+      const input = e.inputBuffer.getChannelData(0);
+      recChunks.push(new Float32Array(input));
+      let sum = 0;
+      for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+      const rms = Math.sqrt(sum / input.length);
+      const pct = Math.min(100, Math.round(rms * 420));
+      $('waveFill').style.width = pct + '%';
+
+      if (vadActive) {
+        if (rms > 0.018) {
+          vadHasSpoken = true;
+          vadSilenceStart = 0;
+        } else if (vadHasSpoken) {
+          if (!vadSilenceStart) vadSilenceStart = Date.now();
+          const silentSec = (Date.now() - vadSilenceStart) / 1000;
+          $('waveTime').textContent = `停顿 ${silentSec.toFixed(1)}s`;
+          if (silentSec >= 3.5) {
+            stopRecording(true);
+          }
+        }
+      }
+    };
+
+    recSource.connect(recProc);
+    recProc.connect(recCtx.destination);
+    isRecording = true;
+    recStartTs = Date.now();
+    setDot('rec');
+    updateMicUi();
+    recTimer = setInterval(() => {
+      if (!isRecording) return;
+      const sec = Math.floor((Date.now() - recStartTs) / 1000);
+      if (!vadActive || !vadHasSpoken) {
+        $('waveTime').textContent = `00:${String(sec).padStart(2, '0')}`;
+      }
+      if (sec >= 55) stopRecording(true);
+    }, 200);
+  } catch (err) {
+    toast('⚠️ 麦克风权限获取失败：' + (err?.message || err));
+  }
+}
+
+async function stopRecording(shouldSubmit) {
+  if (!isRecording) return;
+  isRecording = false;
+  vadActive = false;
+  clearInterval(recTimer);
+  try { recProc.disconnect(); } catch (_) {}
+  try { recSource.disconnect(); } catch (_) {}
+  try { await recCtx.close(); } catch (_) {}
+  recProc = null; recSource = null; recCtx = null;
+  $('waveFill').style.width = '0%';
+  setDot('');
+  updateMicUi();
+
+  const durMs = Date.now() - recStartTs;
+  if (!shouldSubmit) {
+    $('waveTime').textContent = '已取消';
+    return;
+  }
+  if (durMs < 400 || recChunks.length === 0) {
+    $('waveTime').textContent = '太短了';
+    toast('说话时间太短，请按住说完再松手');
+    return;
+  }
+
+  $('waveTime').textContent = '上传中';
+  const pcm16k = downsampleTo16k(recChunks, recSampleRate);
+  const wavB64 = encodeWavBase64(pcm16k);
+  await submitTurn({ audioBase64: wavB64 });
+}
+
+function updateMicUi() {
+  const btn = $('micBtn');
+  const mode = $('talkModeSel').value;
+  if (isBusy) {
+    btn.className = 'mic-btn listening';
+    btn.textContent = '⏳ 考官正在流式回复（点右侧静音可打断）';
+    return;
+  }
+  if (isRecording) {
+    btn.className = 'mic-btn recording';
+    btn.textContent = vadActive
+      ? '🎙️ 自由口述中（停顿 3.5 秒自动交卷 · 点击立即交卷）'
+      : '🔴 录音中… 想清楚再松手（松手交卷）';
+  } else {
+    btn.className = 'mic-btn';
+    btn.textContent = mode === 'vad'
+      ? '🎙️ 点击开始自由口述（3.5秒长静音自动交卷）'
+      : '🎙️ 按住空格 / 按住说话（松手交卷）';
+  }
+}
+
+/* ---------------- Chat Rendering & SSE Streaming ---------------- */
+function scrollBottom() {
+  const s = $('stream');
+  s.scrollTop = s.scrollHeight;
+}
+
+function appendBubble(role, headText, bodyText) {
+  const s = $('stream');
+  const welcome = s.querySelector('.welcome');
+  if (welcome) welcome.remove();
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `<div class="msg-head"><span>${headText}</span><span class="meta"></span></div><div class="body"></div>`;
+  div.querySelector('.body').textContent = bodyText;
+  s.appendChild(div);
+  scrollBottom();
+  return div;
+}
+
+async function submitTurn({ audioBase64 = null, textInput = '' }) {
+  if (isBusy) return;
+  stopPlayback();
+  isBusy = true;
+  updateMicUi();
+
+  const voiceVal = $('voiceSel').value;
+  const userBubble = appendBubble('user', '🎙️ 你的口述思路', audioBase64 ? '⏳ 正在听写...' : textInput);
+  const botBubble = appendBubble('assistant', '🎯 费曼考官', '⏳ 思考中...');
+  let botText = '';
+  let transcriptText = textInput;
+
+  currentAbort = new AbortController();
+  try {
+    const resp = await fetch('/api/voice-turn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: currentAbort.signal,
+      body: JSON.stringify({
+        audioBase64,
+        textInput,
+        history,
+        mode: $('modeSel').value,
+        voice: voiceVal === 'off' ? 'Cherry' : voiceVal,
+        audioEnabled: voiceVal !== 'off',
+      }),
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buf = '';
+    let curEvent = 'message';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const blocks = buf.split('\n\n');
+      buf = blocks.pop() || '';
+      for (const blk of blocks) {
+        let ev = 'message';
+        let dataLine = '';
+        for (const line of blk.split('\n')) {
+          if (line.startsWith('event:')) ev = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLine += line.slice(5).trim();
+        }
+        if (!dataLine) continue;
+        const payload = JSON.parse(dataLine);
+
+        if (ev === 'transcript') {
+          transcriptText = payload.text || '';
+          userBubble.querySelector('.body').textContent = transcriptText || '（未识别到语音）';
+          userBubble.querySelector('.meta').textContent = `${payload.secs || 0}s`;
+          scrollBottom();
+        } else if (ev === 'text') {
+          if (botText === '') botBubble.querySelector('.body').textContent = '';
+          botText += payload.delta || '';
+          botBubble.querySelector('.body').textContent = botText;
+          scrollBottom();
+        } else if (ev === 'audio') {
+          if (voiceVal !== 'off' && payload.pcm24kBase64) {
+            enqueuePcm24kBase64(payload.pcm24kBase64);
+          }
+        } else if (ev === 'done') {
+          botBubble.querySelector('.meta').textContent = `${payload.secs || 0}s · ${payload.tokens || 0} tok`;
+          $('waveTime').textContent = `${payload.secs || 0}s`;
+          if (transcriptText) history.push({ role: 'user', content: transcriptText });
+          if (botText) history.push({ role: 'assistant', content: botText });
+        } else if (ev === 'error') {
+          botBubble.querySelector('.body').textContent = '⚠️ ' + (payload.message || '出错了');
+          toast('⚠️ ' + (payload.message || '出错了'));
+        }
+      }
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      botBubble.querySelector('.body').textContent = '⚠️ 网络或服务错误：' + (e.message || e);
+    }
+  } finally {
+    isBusy = false;
+    currentAbort = null;
+    updateMicUi();
+  }
+}
+
+/* ---------------- Event Wiring ---------------- */
+$('syncCtxBtn').onclick = async () => {
+  await syncContext();
+  toast('✅ 已同步当前课时');
+};
+
+$('talkModeSel').onchange = () => {
+  if (isRecording) stopRecording(false);
+  updateMicUi();
+};
+
+const micBtn = $('micBtn');
+micBtn.onmousedown = () => {
+  if ($('talkModeSel').value === 'ptt') startRecording(false);
+};
+micBtn.onmouseup = () => {
+  if ($('talkModeSel').value === 'ptt' && isRecording) stopRecording(true);
+};
+micBtn.onmouseleave = () => {
+  if ($('talkModeSel').value === 'ptt' && isRecording) stopRecording(true);
+};
+micBtn.onclick = () => {
+  if ($('talkModeSel').value === 'vad') {
+    if (isRecording) stopRecording(true);
+    else startRecording(true);
+  }
+};
+
+// Spacebar Hold-to-Talk (when not typing in text input)
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && document.activeElement !== $('textFallback')) {
+    e.preventDefault();
+    if (e.repeat) return;
+    if ($('talkModeSel').value === 'ptt' && !spaceHeld) {
+      spaceHeld = true;
+      startRecording(false);
+    } else if ($('talkModeSel').value === 'vad') {
+      if (isRecording) stopRecording(true);
+      else startRecording(true);
+    }
+  } else if (e.code === 'Escape') {
+    if (isRecording) stopRecording(false);
+    stopPlayback();
+  }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' && spaceHeld) {
+    e.preventDefault();
+    spaceHeld = false;
+    if (isRecording) stopRecording(true);
+  }
+});
+
+$('cancelOrMuteBtn').onclick = () => {
+  if (isRecording) {
+    stopRecording(false);
+    toast('已取消本次录音');
+    return;
+  }
+  if (currentAbort) currentAbort.abort();
+  stopPlayback();
+  toast('🔇 已打断并静音');
+};
+
+const sendText = () => {
+  const v = $('textFallback').value.trim();
+  if (!v || isBusy) return;
+  $('textFallback').value = '';
+  submitTurn({ textInput: v });
+};
+$('sendTextBtn').onclick = sendText;
+$('textFallback').onkeydown = (e) => { if (e.key === 'Enter') sendText(); };
+
+async function recordMastery(correct) {
+  try {
+    const r = await fetch('/api/record-answer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lessonId: currentCtx?.lesson?.id, correct }),
+    });
+    const j = await r.json();
+    if (j.ok) {
+      await syncContext();
+      toast(correct ? `✅ 已记为答对！+${j.xpGain} XP（掌握度 ${j.masteryPct}%）` : `💡 已记录卡壳，掌握度调整为 ${j.masteryPct}%`);
+    } else {
+      toast('⚠️ ' + (j.error || '记录失败'));
+    }
+  } catch (e) {
+    toast('⚠️ 记录失败');
+  }
+}
+$('markCorrectBtn').onclick = () => recordMastery(true);
+$('markWrongBtn').onclick = () => recordMastery(false);
+
+$('handoffBtn').onclick = async () => {
+  if (history.length === 0) return toast('还没有口述记录可转交');
+  try {
+    const r = await fetch('/api/handoff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history }),
+    });
+    const j = await r.json();
+    if (j.ok) {
+      await navigator.clipboard.writeText(j.promptText);
+      toast('⚡ 已落盘并复制交接指令，直接粘给 Antigravity 即可！');
+    }
+  } catch (e) {
+    toast('⚠️ 转交失败');
+  }
+};
+
+$('clearBtn').onclick = () => {
+  stopPlayback();
+  history = [];
+  $('stream').innerHTML = '<div class="welcome">已清空对话，按住<strong>空格键</strong>重新口述思路。</div>';
+};
+
+syncContext();
+setInterval(syncContext, 15000);
+updateMicUi();
+</script>
+</body>
+</html>

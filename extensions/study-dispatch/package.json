@@ -1,0 +1,10 @@
+{
+  "name": "@study-studio/optional-dispatch",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional file-bus dispatch integration for Study Studio. Never auto-installed.",
+  "exports": {
+    ".": "./index.mjs"
+  }
+}
